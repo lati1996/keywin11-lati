@@ -7,6 +7,7 @@ public interface IKeyInputSender
     void SendKeyDown(ushort virtualKey, ushort scanCode, bool isExtended);
     void SendKeyUp(ushort virtualKey, ushort scanCode, bool isExtended);
     bool IsKeyToggled(ushort virtualKey);
+    void SendUnicodeText(string text) { }
 }
 
 public sealed class NativeKeyInputSender : IKeyInputSender
@@ -14,6 +15,7 @@ public sealed class NativeKeyInputSender : IKeyInputSender
     private const uint INPUT_KEYBOARD = 1;
     private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
     private const uint KEYEVENTF_KEYUP = 0x0002;
+    private const uint KEYEVENTF_UNICODE = 0x0004;
     private const uint KEYEVENTF_SCANCODE = 0x0008;
 
     private static readonly IntPtr ExtraInfoTag = new(0x4B573131); // "KW11"
@@ -31,6 +33,53 @@ public sealed class NativeKeyInputSender : IKeyInputSender
     public bool IsKeyToggled(ushort virtualKey)
     {
         return (GetKeyState(virtualKey) & 0x0001) != 0;
+    }
+
+    public void SendUnicodeText(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        var inputs = new INPUT[text.Length * 2];
+        int idx = 0;
+        foreach (char ch in text)
+        {
+            inputs[idx++] = new INPUT
+            {
+                type = INPUT_KEYBOARD,
+                U = new InputUnion
+                {
+                    ki = new KEYBDINPUT
+                    {
+                        wVk = 0,
+                        wScan = ch,
+                        dwFlags = KEYEVENTF_UNICODE,
+                        time = 0,
+                        dwExtraInfo = ExtraInfoTag
+                    }
+                }
+            };
+
+            inputs[idx++] = new INPUT
+            {
+                type = INPUT_KEYBOARD,
+                U = new InputUnion
+                {
+                    ki = new KEYBDINPUT
+                    {
+                        wVk = 0,
+                        wScan = ch,
+                        dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP,
+                        time = 0,
+                        dwExtraInfo = ExtraInfoTag
+                    }
+                }
+            };
+        }
+
+        _ = SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
     }
 
     private static void Send(ushort virtualKey, ushort scanCode, bool isExtended, bool keyUp)

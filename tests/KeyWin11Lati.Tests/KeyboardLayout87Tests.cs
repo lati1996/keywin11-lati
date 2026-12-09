@@ -79,4 +79,68 @@ public sealed class KeyboardLayout87Tests
         var key = Assert.Single(KeyboardLayout87.AllKeys, k => k.Id == keyId);
         Assert.True(key.IsExtended);
     }
+
+    [Fact]
+    public void FloatCompactArrows_AlignExactlyTo15UnitsAndInvertedTGeometry()
+    {
+        double row4TailWidth = KeyboardLayout87.FloatRow4ArrowTail.Sum(s => s.WidthUnits);
+        double row5TailWidth = KeyboardLayout87.FloatRow5ArrowTail.Sum(s => s.WidthUnits);
+
+        Assert.Equal(KeyboardLayout87.FloatRow4TailUnits, row4TailWidth, precision: 6);
+        Assert.Equal(KeyboardLayout87.FloatRow5TailUnits, row5TailWidth, precision: 6);
+        Assert.Equal(KeyboardLayout87.MainBlockUnits, KeyboardLayout87.FloatRow4SharedPrefixUnits + row4TailWidth, precision: 6);
+        Assert.Equal(KeyboardLayout87.MainBlockUnits, KeyboardLayout87.FloatRow5SharedPrefixUnits + row5TailWidth, precision: 6);
+
+        // Verify Up arrow sits strictly centered directly above Down arrow (Inverted-T).
+        double upStart = KeyboardLayout87.FloatRow4SharedPrefixUnits +
+                         KeyboardLayout87.FloatRow4ArrowTail.TakeWhile(s => s.Key?.Id != "Up").Sum(s => s.WidthUnits);
+        double downStart = KeyboardLayout87.FloatRow5SharedPrefixUnits +
+                           KeyboardLayout87.FloatRow5ArrowTail.TakeWhile(s => s.Key?.Id != "Down").Sum(s => s.WidthUnits);
+
+        Assert.Equal(downStart, upStart, precision: 6);
+    }
+
+    [Fact]
+    public void MobileLayouts_AlignTo11Units_RemovePunctuationFromLetters_AndExposeThemOnSymbolsPage()
+    {
+        Assert.Equal(5, KeyboardLayout87.MobileLetterRows.Count);
+        Assert.Equal(5, KeyboardLayout87.MobileSymbolRows.Count);
+
+        foreach (var row in KeyboardLayout87.MobileLetterRows)
+        {
+            Assert.Equal(KeyboardLayout87.MobileTotalUnits, row.Sum(s => s.WidthUnits), precision: 6);
+        }
+
+        foreach (var row in KeyboardLayout87.MobileSymbolRows)
+        {
+            Assert.Equal(KeyboardLayout87.MobileTotalUnits, row.Sum(s => s.WidthUnits), precision: 6);
+        }
+
+        string[] removedFromLetters = ["[", "]", "\\", ";", "'", ",", ".", "/"];
+        var letterLabels = KeyboardLayout87.MobileLetterRows
+            .SelectMany(r => r)
+            .Where(s => s.Key is not null)
+            .Select(s => s.Key!.Label)
+            .ToHashSet(StringComparer.Ordinal);
+        var symbolLabels = KeyboardLayout87.MobileSymbolRows
+            .SelectMany(r => r)
+            .Where(s => s.Key is not null)
+            .Select(s => s.Key!.Label)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var sym in removedFromLetters)
+        {
+            Assert.DoesNotContain(sym, letterLabels);
+            Assert.Contains(sym, symbolLabels);
+        }
+
+        // Verify Shift toggle key exists on both pages.
+        Assert.Contains(KeyboardLayout87.MobileLetterRows[3], s => s.Key?.Id == KeyboardLayout87.MobileSymbolToggleKeyId);
+        Assert.Contains(KeyboardLayout87.MobileSymbolRows[3], s => s.Key?.Id == KeyboardLayout87.MobileSymbolToggleKeyId);
+
+        // Verify Up arrow sits strictly above Down arrow in Mobile layout too.
+        double mobileUpStart = KeyboardLayout87.MobileLetterRows[3].TakeWhile(s => s.Key?.Id != "Up").Sum(s => s.WidthUnits);
+        double mobileDownStart = KeyboardLayout87.MobileLetterRows[4].TakeWhile(s => s.Key?.Id != "Down").Sum(s => s.WidthUnits);
+        Assert.Equal(mobileDownStart, mobileUpStart, precision: 6);
+    }
 }

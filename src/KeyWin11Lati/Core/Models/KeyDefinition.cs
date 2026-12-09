@@ -1,5 +1,12 @@
 namespace KeyWin11Lati.Core.Models;
 
+public enum KeyboardLayoutMode
+{
+    Docked = 0,
+    Float = 1,
+    Mobile = 2
+}
+
 public enum KeyRole
 {
     Character,
@@ -30,7 +37,8 @@ public sealed record KeyDefinition(
     bool IsExtended = false,
     string? ShiftLabel = null,
     ModifierKind Modifier = ModifierKind.None,
-    bool Repeatable = true);
+    bool Repeatable = true,
+    string? UnicodeText = null);
 
 public sealed record LayoutSlot(
     double WidthUnits,

@@ -60,9 +60,41 @@ public sealed class KeyboardInputEngine
         Modifiers.ClearAll();
     }
 
+    public void CommitWord(string text, int backspacesToReplace = 0, bool appendTrailingSpace = true)
+    {
+        // Consume any latched Shift before injecting Unicode text so it doesn't leak to the next key.
+        _ = Modifiers.CaptureActiveModifiersForKey();
+
+        for (int i = 0; i < backspacesToReplace; i++)
+        {
+            _sender.SendKeyDown(0x08, 0x0E, false);
+            _sender.SendKeyUp(0x08, 0x0E, false);
+        }
+
+        string payload = appendTrailingSpace ? text + " " : text;
+        _sender.SendUnicodeText(payload);
+    }
+
+    public void ReplaceTrailingSpaceWithPeriod()
+    {
+        _ = Modifiers.CaptureActiveModifiersForKey();
+        _sender.SendKeyDown(0x08, 0x0E, false);
+        _sender.SendKeyUp(0x08, 0x0E, false);
+        _sender.SendUnicodeText(". ");
+    }
+
     private void DispatchNormalKey(KeyDefinition key)
     {
         var activeModifiers = Modifiers.CaptureActiveModifiersForKey();
+
+        // Direct Unicode symbol keys (e.g., Mobile symbols page ! @ # { } :) dispatch cleanly
+        // via KEYEVENTF_UNICODE when no shortcut modifier (Ctrl/Alt/Win) is active.
+        if (!string.IsNullOrEmpty(key.UnicodeText) &&
+            !activeModifiers.Any(m => m.Modifier is ModifierKind.Ctrl or ModifierKind.Alt or ModifierKind.Win))
+        {
+            _sender.SendUnicodeText(key.UnicodeText);
+            return;
+        }
 
         foreach (var mod in activeModifiers)
         {

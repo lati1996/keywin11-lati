@@ -1,5 +1,7 @@
 using System.IO;
 using System.Text.Json;
+using KeyWin11Lati.Core.Models;
+using KeyWin11Lati.Core.Prediction;
 using Microsoft.Win32;
 
 namespace KeyWin11Lati.Core.Integration;
@@ -16,12 +18,33 @@ public sealed class AppSettings
     public bool AutoShowOnTextFocus { get; set; } = true;
     public bool ShowFloatingTrigger { get; set; } = true;
     public bool IsDocked { get; set; } = true;
-    public double KeyboardHeight { get; set; } = 320;
+    public KeyboardLayoutMode? LayoutMode { get; set; }
+    public int DockedSizeIndex { get; set; } = 1;
+    public double KeyHeightScale { get; set; } = KeyboardLayoutMetrics.DefaultKeyHeightScale;
+    public bool EnableSwipeAndSuggestions { get; set; } = true;
+    public bool DoubleSpacePeriod { get; set; } = true;
+    public bool ShowKeyBorders { get; set; } = true;
+    public SuggestionLanguageMode SuggestionLanguage { get; set; } = SuggestionLanguageMode.Bilingual;
+    public double KeyboardHeight { get; set; } = 360;
     public double KeyboardOpacity { get; set; } = 0.96;
     public AppThemePreference Theme { get; set; } = AppThemePreference.System;
     public double? FloatingLeft { get; set; }
     public double? FloatingTop { get; set; }
     public double? FloatingWidth { get; set; }
+    public double? FloatingHeight { get; set; }
+    public double? MobileLeft { get; set; }
+    public double? MobileTop { get; set; }
+    public double? MobileWidth { get; set; }
+    public double? MobileHeight { get; set; }
+
+    public KeyboardLayoutMode GetEffectiveLayoutMode() =>
+        LayoutMode ?? (IsDocked ? KeyboardLayoutMode.Docked : KeyboardLayoutMode.Float);
+
+    public void SetLayoutMode(KeyboardLayoutMode mode)
+    {
+        LayoutMode = mode;
+        IsDocked = mode == KeyboardLayoutMode.Docked;
+    }
 }
 
 public sealed class SystemIntegrationService
@@ -46,7 +69,12 @@ public sealed class SystemIntegrationService
                 var loaded = JsonSerializer.Deserialize<AppSettings>(json);
                 if (loaded is not null)
                 {
-                    loaded.KeyboardHeight = Math.Clamp(loaded.KeyboardHeight, 240, 520);
+                    loaded.LayoutMode ??= loaded.IsDocked ? KeyboardLayoutMode.Docked : KeyboardLayoutMode.Float;
+                    loaded.IsDocked = loaded.LayoutMode == KeyboardLayoutMode.Docked;
+                    loaded.DockedSizeIndex = Math.Clamp(loaded.DockedSizeIndex, 0, 2);
+                    loaded.KeyHeightScale = KeyboardLayoutMetrics.ClampKeyHeightScale(
+                        loaded.KeyHeightScale <= 0 ? KeyboardLayoutMetrics.DefaultKeyHeightScale : loaded.KeyHeightScale);
+                    loaded.KeyboardHeight = Math.Clamp(loaded.KeyboardHeight, 190, 680);
                     loaded.KeyboardOpacity = Math.Clamp(loaded.KeyboardOpacity, 0.55, 1.0);
                     return loaded;
                 }

@@ -3,9 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="KeyWin11 Lati"
         Width="1120"
-        Height="330"
-        MinWidth="760"
-        MinHeight="240"
+        Height="380"
+        MinWidth="320"
+        MinHeight="195"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -15,222 +15,423 @@
         ShowActivated="False"
         Focusable="False"
         SnapsToDevicePixels="True"
-        UseLayoutRounding="True">
+        UseLayoutRounding="True"
+        Stylus.IsPressAndHoldEnabled="False"
+        Stylus.IsFlicksEnabled="False"
+        Stylus.IsTapFeedbackEnabled="False"
+        Stylus.IsTouchFeedbackEnabled="False">
 
-    <Border x:Name="OuterSurface"
-            Margin="6"
-            CornerRadius="12"
-            BorderThickness="1"
-            Padding="10,6,10,10">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="18"
-                              ShadowDepth="4"
-                              Opacity="0.35"
-                              Color="#000000" />
-        </Border.Effect>
+    <Grid x:Name="WindowRoot">
+        <!-- Isolated cached shadow sibling so keycap press highlights NEVER trigger full-window DropShadowEffect repaints -->
+        <Border x:Name="FloatingShadowLayer"
+                Margin="6,6,6,2"
+                CornerRadius="10"
+                Background="#26000000"
+                IsHitTestVisible="False"
+                Visibility="Collapsed">
+            <Border.CacheMode>
+                <BitmapCache />
+            </Border.CacheMode>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="14"
+                                  ShadowDepth="3"
+                                  Opacity="0.34"
+                                  Color="#000000" />
+            </Border.Effect>
+        </Border>
 
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="32" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <Border x:Name="OuterSurface"
+                Margin="0"
+                CornerRadius="10,10,0,0"
+                BorderThickness="0,1,0,0"
+                Padding="4,2,4,3">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="TitleRowDef" Height="26" />
+                    <RowDefinition x:Name="SuggestionRowDef" Height="28" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
 
-            <!-- Compact Windows 11 Top Control Strip -->
-            <Grid x:Name="TitleStrip"
-                  Grid.Row="0"
-                  Margin="2,0,2,6"
-                  Background="Transparent">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                <!-- Compact Windows 11 Top Control Strip -->
+                <Grid x:Name="TitleStrip"
+                      Grid.Row="0"
+                      Margin="2,0,2,2"
+                      Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <!-- Left: Drag Handle & Brand + Active Modifier Indicator -->
-                <StackPanel Grid.Column="0"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center">
-                    <TextBlock x:Name="GripIcon"
-                               Text="⋮⋮"
-                               FontSize="13"
-                               FontWeight="Bold"
-                               VerticalAlignment="Center"
-                               Margin="2,0,8,0"
-                               Opacity="0.7" />
-                    <TextBlock x:Name="BrandLabel"
-                               Text="KeyWin11 Lati"
-                               FontFamily="Segoe UI Variable Text, Segoe UI"
-                               FontSize="12.5"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center" />
-                    <TextBlock x:Name="LayoutBadge"
-                               Text="87-Key TKL"
-                               FontFamily="Segoe UI Variable Text, Segoe UI"
-                               FontSize="11"
-                               VerticalAlignment="Center"
-                               Margin="8,0,0,0" />
-                    <TextBlock x:Name="StatusBadge"
-                               Text=""
-                               FontFamily="Segoe UI Variable Text, Segoe UI"
-                               FontSize="11"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center"
-                               Margin="12,0,0,0" />
-                </StackPanel>
-
-                <!-- Center: Draggable Grip Pill -->
-                <Border x:Name="DragPill"
-                        Grid.Column="1"
-                        Width="44"
-                        Height="4"
-                        CornerRadius="2"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Opacity="0.35" />
-
-                <!-- Right: Quick Controls (All Non-Focusable) -->
-                <StackPanel Grid.Column="2"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center">
-                    <Border x:Name="AutoShowBtn"
-                            CornerRadius="6"
-                            Padding="8,3"
-                            Margin="0,0,4,0"
-                            Cursor="Hand"
-                            ToolTip="Tự bật khi chạm vào ô nhập liệu (UI Automation)">
-                        <TextBlock x:Name="AutoShowBtnText"
-                                   Text="Auto"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
-                                   FontSize="11.5"
-                                   FontWeight="SemiBold" />
-                    </Border>
-
-                    <Border x:Name="DockToggleBtn"
-                            CornerRadius="6"
-                            Padding="8,3"
-                            Margin="0,0,4,0"
-                            Cursor="Hand"
-                            ToolTip="Chuyển chế độ Gắn đáy màn hình / Nổi tự do">
-                        <TextBlock x:Name="DockToggleBtnText"
-                                   Text="Dock"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
-                                   FontSize="11.5"
-                                   FontWeight="SemiBold" />
-                    </Border>
-
-                    <Border x:Name="SizeCycleBtn"
-                            CornerRadius="6"
-                            Padding="8,3"
-                            Margin="0,0,4,0"
-                            Cursor="Hand"
-                            ToolTip="Đổi kích thước chiều cao bàn phím (S / M / L)">
-                        <TextBlock x:Name="SizeCycleBtnText"
-                                   Text="M"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
-                                   FontSize="11.5"
-                                   FontWeight="SemiBold" />
-                    </Border>
-
-                    <Border x:Name="ThemeCycleBtn"
-                            CornerRadius="6"
-                            Padding="8,3"
-                            Margin="0,0,4,0"
-                            Cursor="Hand"
-                            ToolTip="Chuyển giao diện (Hệ thống / Tối / Sáng)">
-                        <TextBlock x:Name="ThemeCycleBtnText"
-                                   Text="◐"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
-                                   FontSize="12"
-                                   FontWeight="SemiBold" />
-                    </Border>
-
-                    <Border x:Name="SettingsBtn"
-                            CornerRadius="6"
-                            Padding="8,3"
-                            Margin="0,0,4,0"
-                            Cursor="Hand"
-                            ToolTip="Cài đặt tích hợp Windows 11 &amp; Thoát">
-                        <TextBlock x:Name="SettingsBtnText"
-                                   Text="⚙"
-                                   FontFamily="Segoe UI Symbol, Segoe UI"
-                                   FontSize="12.5"
-                                   FontWeight="SemiBold" />
-                    </Border>
-
-                    <Border x:Name="HideBtn"
-                            CornerRadius="6"
-                            Padding="10,3"
-                            Cursor="Hand"
-                            ToolTip="Ẩn bàn phím">
-                        <TextBlock x:Name="HideBtnText"
-                                   Text="⌄"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
-                                   FontSize="14"
+                    <!-- Left: Drag Handle & Brand + Active Modifier Indicator -->
+                    <StackPanel Grid.Column="0"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <TextBlock x:Name="GripIcon"
+                                   Text="⋮⋮"
+                                   FontSize="13"
                                    FontWeight="Bold"
-                                   Margin="0,-3,0,0" />
+                                   VerticalAlignment="Center"
+                                   Margin="2,0,8,0"
+                                   Opacity="0.7" />
+                        <TextBlock x:Name="BrandLabel"
+                                   Text="KeyWin11 Lati"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="LayoutBadge"
+                                   Text="87-Key TKL"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0" />
+                        <TextBlock x:Name="StatusBadge"
+                                   Text=""
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0,0,0" />
+                    </StackPanel>
+
+                    <!-- Center: Draggable Grip Pill -->
+                    <Border x:Name="DragPill"
+                            Grid.Column="1"
+                            Width="44"
+                            Height="4"
+                            CornerRadius="2"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Opacity="0.35" />
+
+                    <!-- Right: Quick Controls (All Non-Focusable) -->
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <Border x:Name="AutoShowBtn"
+                                CornerRadius="5"
+                                Padding="6,2"
+                                Margin="0,0,3,0"
+                                Cursor="Hand"
+                                ToolTip="Tự bật khi chạm vào ô nhập liệu (UI Automation)">
+                            <TextBlock x:Name="AutoShowBtnText"
+                                       Text="Auto"
+                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontSize="11"
+                                       FontWeight="SemiBold" />
+                        </Border>
+
+                        <Border x:Name="DockToggleBtn"
+                                CornerRadius="5"
+                                Padding="6,2"
+                                Margin="0,0,3,0"
+                                Cursor="Hand"
+                                ToolTip="Chuyển bố cục: Docked (87 phím) → Float (74 phím) → Mobile (gọn)">
+                            <TextBlock x:Name="DockToggleBtnText"
+                                       Text="Docked"
+                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontSize="11"
+                                       FontWeight="SemiBold" />
+                        </Border>
+
+                        <Border x:Name="SizeCycleBtn"
+                                CornerRadius="5"
+                                Padding="6,2"
+                                Margin="0,0,3,0"
+                                Cursor="Hand"
+                                ToolTip="Đổi tỉ lệ kích thước bàn phím (S / M / L)">
+                            <TextBlock x:Name="SizeCycleBtnText"
+                                       Text="M"
+                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontSize="11"
+                                       FontWeight="SemiBold" />
+                        </Border>
+
+                        <Border x:Name="ThemeCycleBtn"
+                                CornerRadius="5"
+                                Padding="6,2"
+                                Margin="0,0,3,0"
+                                Cursor="Hand"
+                                ToolTip="Chuyển giao diện (Hệ thống / Tối / Sáng)">
+                            <TextBlock x:Name="ThemeCycleBtnText"
+                                       Text="◐"
+                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold" />
+                        </Border>
+
+                        <Border x:Name="SettingsBtn"
+                                CornerRadius="5"
+                                Padding="6,2"
+                                Margin="0,0,3,0"
+                                Cursor="Hand"
+                                ToolTip="Cài đặt chiều cao phím, trượt nhập, tích hợp Windows 11">
+                            <TextBlock x:Name="SettingsBtnText"
+                                       Text="⚙"
+                                       FontFamily="Segoe UI Symbol, Segoe UI"
+                                       FontSize="12"
+                                       FontWeight="SemiBold" />
+                        </Border>
+
+                        <Border x:Name="HideBtn"
+                                CornerRadius="5"
+                                Padding="8,2"
+                                Cursor="Hand"
+                                ToolTip="Ẩn bàn phím">
+                            <TextBlock x:Name="HideBtnText"
+                                       Text="⌄"
+                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontSize="13.5"
+                                       FontWeight="Bold"
+                                       Margin="0,-3,0,0" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Bilingual EN / VI Word Suggestions & Swipe Candidates Strip -->
+                <Grid x:Name="SuggestionStrip"
+                      Grid.Row="1"
+                      Margin="2,0,2,3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <UniformGrid x:Name="SuggestionChipsHost"
+                                 Grid.Column="0"
+                                 Rows="1" />
+
+                    <Border x:Name="LangModeBtn"
+                            Grid.Column="1"
+                            CornerRadius="5"
+                            Padding="7,2"
+                            Margin="4,1,0,1"
+                            VerticalAlignment="Center"
+                            Cursor="Hand"
+                            ToolTip="Chuyển ngôn ngữ gợi ý (EN+VI / Tiếng Việt / English)">
+                        <TextBlock x:Name="LangModeBtnText"
+                                   Text="EN|VI"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
                     </Border>
-                </StackPanel>
+                </Grid>
+
+                <!-- Keyboard Matrix Stage (Docked/Float + Mobile Letters/Symbols) + Swipe Trail Overlay -->
+                <Grid x:Name="KeyboardStage"
+                      Grid.Row="2"
+                      Background="Transparent">
+                    <Grid x:Name="KeyboardGrid"
+                          Background="Transparent" />
+
+                    <Grid x:Name="MobileLetterGrid"
+                          Background="Transparent"
+                          Visibility="Collapsed" />
+
+                    <Grid x:Name="MobileSymbolGrid"
+                          Background="Transparent"
+                          Visibility="Collapsed" />
+
+                    <Canvas x:Name="SwipeOverlayCanvas"
+                            IsHitTestVisible="False"
+                            Panel.ZIndex="10">
+                        <Polyline x:Name="SwipeTrailPolyline"
+                                  StrokeThickness="4.5"
+                                  StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Opacity="0.82"
+                                  IsHitTestVisible="False" />
+                    </Canvas>
+                </Grid>
+
+                <!-- Non-Activating In-Window Settings Dropdown Panel -->
+                <Border x:Name="SettingsPanel"
+                        Grid.Row="1"
+                        Grid.RowSpan="2"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Width="310"
+                        Margin="0,2,2,0"
+                        CornerRadius="10"
+                        BorderThickness="1"
+                        Padding="8"
+                        Visibility="Collapsed"
+                        Panel.ZIndex="20">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="16"
+                                          ShadowDepth="4"
+                                          Opacity="0.4"
+                                          Color="#000000" />
+                    </Border.Effect>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  MaxHeight="300">
+                    <StackPanel>
+                        <!-- Key Height Scale Setting -->
+                        <Border x:Name="MenuKeyHeightContainer"
+                                CornerRadius="6"
+                                Padding="10,6"
+                                Margin="0,0,0,4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="MenuKeyHeightLabel"
+                                           Grid.Column="0"
+                                           Text="Chiều cao phím"
+                                           FontFamily="Segoe UI Variable Text, Segoe UI"
+                                           FontSize="12"
+                                           VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1"
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+                                    <Border x:Name="KeyHeightDownBtn"
+                                            CornerRadius="5"
+                                            Width="26"
+                                            Height="22"
+                                            Cursor="Hand"
+                                            ToolTip="Giảm chiều cao phím">
+                                        <TextBlock x:Name="KeyHeightDownText"
+                                                   Text="−"
+                                                   FontSize="13"
+                                                   FontWeight="Bold"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock x:Name="KeyHeightValueText"
+                                               Text="115%"
+                                               Width="44"
+                                               TextAlignment="Center"
+                                               FontFamily="Segoe UI Variable Text, Segoe UI"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                    <Border x:Name="KeyHeightUpBtn"
+                                            CornerRadius="5"
+                                            Width="26"
+                                            Height="22"
+                                            Cursor="Hand"
+                                            ToolTip="Tăng chiều cao phím">
+                                        <TextBlock x:Name="KeyHeightUpText"
+                                                   Text="+"
+                                                   FontSize="13"
+                                                   FontWeight="Bold"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border x:Name="MenuSwipeToggleBtn" CornerRadius="6" Padding="10,6" Margin="0,0,0,4" Cursor="Hand">
+                            <TextBlock x:Name="MenuSwipeToggleText" Text="☑ Trượt nhập &amp; Gợi ý (EN/VI)" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
+                        </Border>
+                        <Border x:Name="MenuDoubleSpaceBtn" CornerRadius="6" Padding="10,6" Margin="0,0,0,4" Cursor="Hand">
+                            <TextBlock x:Name="MenuDoubleSpaceText" Text="☑ Nhấn Space 2 lần ra dấu chấm (.)" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
+                        </Border>
+                        <Border x:Name="MenuKeyBordersBtn" CornerRadius="6" Padding="10,6" Margin="0,0,0,4" Cursor="Hand">
+                            <TextBlock x:Name="MenuKeyBordersText" Text="☑ Hiện viền quanh phím ký tự" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
+                        </Border>
+                        <Border x:Name="MenuLangCycleBtn" CornerRadius="6" Padding="10,6" Margin="0,0,0,4" Cursor="Hand">
+                            <TextBlock x:Name="MenuLangCycleText" Text="🌐 Ngôn ngữ gợi ý: EN + VI" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
+                        </Border>
+                        <Border x:Name="MenuReplaceDefaultBtn" CornerRadius="6" Padding="10,6" Margin="0,0,0,4" Cursor="Hand">
+                            <TextBlock x:Name="MenuReplaceDefaultText" Text="☐ Tắt Touch Keyboard mặc định Win 11" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
+                        </Border>
+                        <Border x:Name="MenuAutoStartBtn" CornerRadius="6" Padding="10,6" Margin="0,0,0,4" Cursor="Hand">
+                            <TextBlock x:Name="MenuAutoStartText" Text="☐ Khởi động cùng Windows" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
+                        </Border>
+                        <Border x:Name="MenuFloatingBtn" CornerRadius="6" Padding="10,6" Margin="0,0,0,4" Cursor="Hand">
+                            <TextBlock x:Name="MenuFloatingText" Text="☑ Hiện nút nổi mở nhanh" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
+                        </Border>
+                        <Border x:Name="MenuUIAccessBtn" CornerRadius="6" Padding="10,6" Margin="0,0,0,4" Cursor="Hand">
+                            <TextBlock x:Name="MenuUIAccessText" Text="🛡 Bật nổi trên Start/Search (Cài UIAccess)" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
+                        </Border>
+                        <Border x:Name="MenuResetBtn" CornerRadius="6" Padding="10,6" Margin="0,0,0,4" Cursor="Hand">
+                            <TextBlock x:Name="MenuResetText" Text="↺ Đặt lại vị trí &amp; kích thước" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
+                        </Border>
+                        <Border x:Name="MenuExitBtn" CornerRadius="6" Padding="10,6" Cursor="Hand">
+                            <TextBlock x:Name="MenuExitText" Text="✕ Thoát KeyWin11 Lati" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" FontWeight="SemiBold" />
+                        </Border>
+                    </StackPanel>
+                    </ScrollViewer>
+                </Border>
             </Grid>
+        </Border>
 
-            <!-- 87-Key Physical TKL Keyboard Matrix -->
-            <Grid x:Name="KeyboardGrid"
-                  Grid.Row="1" />
+        <!-- Floating Mode 8-Direction Drag-Resize Layer (Mouse + Touch, No Focus Steal) -->
+        <Grid x:Name="ResizeHandlesLayer"
+              Visibility="Collapsed"
+              Panel.ZIndex="15">
+            <!-- Edges -->
+            <Border x:Name="ResizeTop"
+                    Height="8"
+                    Margin="16,0,16,0"
+                    VerticalAlignment="Top"
+                    Background="Transparent"
+                    Cursor="SizeNS" />
+            <Border x:Name="ResizeBottom"
+                    Height="10"
+                    Margin="20,0,22,0"
+                    VerticalAlignment="Bottom"
+                    Background="Transparent"
+                    Cursor="SizeNS" />
+            <Border x:Name="ResizeLeft"
+                    Width="10"
+                    Margin="0,16,0,20"
+                    HorizontalAlignment="Left"
+                    Background="Transparent"
+                    Cursor="SizeWE" />
+            <Border x:Name="ResizeRight"
+                    Width="10"
+                    Margin="0,16,0,22"
+                    HorizontalAlignment="Right"
+                    Background="Transparent"
+                    Cursor="SizeWE" />
 
-            <!-- Non-Activating In-Window Settings Dropdown Panel -->
-            <Border x:Name="SettingsPanel"
-                    Grid.Row="1"
+            <!-- Corners -->
+            <Border x:Name="ResizeTopLeft"
+                    Width="16"
+                    Height="14"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Background="Transparent"
+                    Cursor="SizeNWSE" />
+            <Border x:Name="ResizeTopRight"
+                    Width="16"
+                    Height="14"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top"
-                    Width="290"
-                    Margin="0,2,2,0"
-                    CornerRadius="10"
-                    BorderThickness="1"
-                    Padding="8"
-                    Visibility="Collapsed"
-                    Panel.ZIndex="20">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="16"
-                                      ShadowDepth="4"
-                                      Opacity="0.4"
-                                      Color="#000000" />
-                </Border.Effect>
-                <StackPanel>
-                    <Border x:Name="MenuReplaceDefaultBtn" CornerRadius="6" Padding="10,7" Margin="0,0,0,4" Cursor="Hand">
-                        <TextBlock x:Name="MenuReplaceDefaultText" Text="☐ Tắt Touch Keyboard mặc định Win 11" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
-                    </Border>
-                    <Border x:Name="MenuAutoStartBtn" CornerRadius="6" Padding="10,7" Margin="0,0,0,4" Cursor="Hand">
-                        <TextBlock x:Name="MenuAutoStartText" Text="☐ Khởi động cùng Windows" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
-                    </Border>
-                    <Border x:Name="MenuFloatingBtn" CornerRadius="6" Padding="10,7" Margin="0,0,0,4" Cursor="Hand">
-                        <TextBlock x:Name="MenuFloatingText" Text="☑ Hiện nút nổi mở nhanh" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
-                    </Border>
-                    <Border x:Name="MenuResetBtn" CornerRadius="6" Padding="10,7" Margin="0,0,0,4" Cursor="Hand">
-                        <TextBlock x:Name="MenuResetText" Text="↺ Đặt lại vị trí &amp; kích thước" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" />
-                    </Border>
-                    <Border x:Name="MenuExitBtn" CornerRadius="6" Padding="10,7" Cursor="Hand">
-                        <TextBlock x:Name="MenuExitText" Text="✕ Thoát KeyWin11 Lati" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" FontWeight="SemiBold" />
-                    </Border>
-                </StackPanel>
-            </Border>
-
-            <!-- Floating Mode Bottom-Right Resize Grip -->
-            <Border x:Name="ResizeGrip"
-                    Grid.Row="1"
-                    Width="16"
-                    Height="16"
+                    Background="Transparent"
+                    Cursor="SizeNESW" />
+            <Border x:Name="ResizeBottomLeft"
+                    Width="20"
+                    Height="20"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    Background="Transparent"
+                    Cursor="SizeNESW" />
+            <Border x:Name="ResizeBottomRight"
+                    Width="22"
+                    Height="22"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"
-                    Margin="0,0,-4,-4"
                     Background="Transparent"
                     Cursor="SizeNWSE"
-                    Visibility="Collapsed"
-                    ToolTip="Kéo để đổi kích thước bàn phím">
-                <TextBlock Text="◢"
-                           FontSize="10"
-                           Opacity="0.45"
+                    ToolTip="Kéo cạnh hoặc góc để đổi kích thước bàn phím">
+                <TextBlock x:Name="ResizeGripGlyph"
+                           Text="◢"
+                           FontSize="11"
+                           Opacity="0.6"
+                           Margin="0,0,7,6"
                            HorizontalAlignment="Right"
-                           VerticalAlignment="Bottom" />
+                           VerticalAlignment="Bottom"
+                           IsHitTestVisible="False" />
             </Border>
         </Grid>
-    </Border>
+    </Grid>
 </Window>

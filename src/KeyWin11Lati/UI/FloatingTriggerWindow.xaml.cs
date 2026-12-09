@@ -28,7 +28,7 @@ public partial class FloatingTriggerWindow : Window
 
         SourceInitialized += (_, _) =>
         {
-            NativeWindowHelper.ConfigureNoActivateWindow(this);
+            NativeWindowHelper.ConfigureNoActivateWindow(this, () => Dispatcher.BeginInvoke(ClampIntoWorkArea));
             ApplyTheme(NativeWindowHelper.IsSystemDarkMode());
             EnsurePositioned();
         };
@@ -60,6 +60,7 @@ public partial class FloatingTriggerWindow : Window
     {
         if (_positionedOnce)
         {
+            ClampIntoWorkArea();
             return;
         }
 
@@ -67,6 +68,13 @@ public partial class FloatingTriggerWindow : Window
         Left = workArea.Right - Width - 16;
         Top = workArea.Bottom - Height - 18;
         _positionedOnce = true;
+    }
+
+    private void ClampIntoWorkArea()
+    {
+        var workArea = NativeWindowHelper.GetWindowMonitorWorkAreaDips(this);
+        Left = Math.Clamp(Left, workArea.Left + 6, Math.Max(workArea.Left + 6, workArea.Right - Width - 6));
+        Top = Math.Clamp(Top, workArea.Top + 6, Math.Max(workArea.Top + 6, workArea.Bottom - Height - 6));
     }
 
     private void WirePointerInteractions()

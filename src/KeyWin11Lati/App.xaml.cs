@@ -8,6 +8,12 @@ namespace KeyWin11Lati;
 
 public partial class App : Application
 {
+    static App()
+    {
+        // Enable native Windows 10/11 WM_POINTER touch pipeline instead of legacy PenImc/Stylus thread.
+        AppContext.SetSwitch("Switch.System.Windows.Input.Stylus.EnablePointerSupport", true);
+    }
+
     private const string SingleInstanceMutexName = @"Local\KeyWin11Lati_SingleInstance_Mutex";
     private const string ShowSignalEventName = @"Local\KeyWin11Lati_ShowSignal_Event";
 
@@ -17,6 +23,7 @@ public partial class App : Application
 
     private SystemIntegrationService? _systemIntegration;
     private FocusAutoShowService? _focusAutoShow;
+    private IDisposable? _topMostMonitor;
     private TrayIconService? _trayIcon;
     private AppSettings? _settings;
     private MainWindow? _mainWindow;
@@ -68,6 +75,24 @@ public partial class App : Application
         SyncTrayStates();
         _focusAutoShow.Start();
 
+        _topMostMonitor = NativeWindowHelper.StartForegroundTopMostMonitor(() =>
+        {
+            _focusAutoShow?.NotifyForegroundChanged();
+
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_mainWindow is { IsVisible: true })
+                {
+                    NativeWindowHelper.EnsureTopMostNoActivate(_mainWindow, force: true);
+                }
+
+                if (_floatingTrigger is { IsVisible: true })
+                {
+                    NativeWindowHelper.EnsureTopMostNoActivate(_floatingTrigger, force: true);
+                }
+            });
+        });
+
         bool startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
         if (startMinimized)
         {
@@ -75,6 +100,7 @@ public partial class App : Application
         }
         else
         {
+            _focusAutoShow.NotifyManuallyShown();
             ShowKeyboard();
         }
     }
@@ -91,6 +117,11 @@ public partial class App : Application
         {
             _focusAutoShow.NotifyManuallyHidden();
             UpdateFloatingTriggerVisibility();
+        };
+
+        _mainWindow.UserInteractedWithKeyboard += () =>
+        {
+            _focusAutoShow.NotifyUserKeyboardActivity();
         };
 
         _mainWindow.AutoShowPreferenceChanged += enabled =>
@@ -134,7 +165,7 @@ public partial class App : Application
 
         _floatingTrigger.TriggerTapped += () =>
         {
-            _focusAutoShow.ClearManualDismissal();
+            _focusAutoShow.NotifyManuallyShown();
             ShowKeyboard();
         };
 
@@ -214,7 +245,7 @@ public partial class App : Application
                 {
                     Dispatcher.BeginInvoke(() =>
                     {
-                        _focusAutoShow?.ClearManualDismissal();
+                        _focusAutoShow?.NotifyManuallyShown();
                         ShowKeyboard();
                     });
                 }
@@ -239,7 +270,7 @@ public partial class App : Application
         }
         else
         {
-            _focusAutoShow?.ClearManualDismissal();
+            _focusAutoShow?.NotifyManuallyShown();
             ShowKeyboard();
         }
     }
@@ -322,6 +353,7 @@ public partial class App : Application
             _systemIntegration?.SaveSettings(_settings);
         }
 
+        _topMostMonitor?.Dispose();
         _focusAutoShow?.Dispose();
         _trayIcon?.Dispose();
         _floatingTrigger?.Close();

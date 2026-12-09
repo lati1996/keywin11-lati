@@ -168,4 +168,27 @@ public sealed class KeyboardInputEngineTests
         Assert.Equal(2, sender.Events.Count);
         Assert.All(sender.Events, e => Assert.Equal(backspace.VirtualKey, e.Vk));
     }
+
+    [Fact]
+    public void DoubleSpacePeriodTracker_ConvertsRapidDoubleSpaceToPeriodOnlyWhenEnabled()
+    {
+        var tracker = new DoubleSpacePeriodTracker();
+        var t0 = new DateTime(2026, 12, 9, 15, 0, 0, DateTimeKind.Utc);
+
+        tracker.RecordTextInput('a');
+        Assert.False(tracker.OnSpacePressed(featureEnabled: true, t0));
+        Assert.True(tracker.OnSpacePressed(featureEnabled: true, t0.AddMilliseconds(220)));
+        // 3rd rapid space must NOT insert another period.
+        Assert.False(tracker.OnSpacePressed(featureEnabled: true, t0.AddMilliseconds(350)));
+
+        // Slow second space (> 450ms) must NOT convert.
+        tracker.RecordTextInput('b');
+        Assert.False(tracker.OnSpacePressed(featureEnabled: true, t0));
+        Assert.False(tracker.OnSpacePressed(featureEnabled: true, t0.AddMilliseconds(700)));
+
+        // When feature is disabled, rapid double-space must NEVER convert.
+        tracker.RecordTextInput('c');
+        Assert.False(tracker.OnSpacePressed(featureEnabled: false, t0));
+        Assert.False(tracker.OnSpacePressed(featureEnabled: false, t0.AddMilliseconds(150)));
+    }
 }
